@@ -1,0 +1,73 @@
+# @monkey-type/server
+
+Plain self-hosted Node 24 + Socket.IO realtime backend. No Cloudflare.
+Single process; rooms are in memory; optional Postgres via `pg`.
+
+## Local development
+
+```sh
+corepack enable
+pnpm install
+pnpm --filter @monkey-type/server dev        # node --watch src/index.ts, PORT 8787
+```
+
+- `GET /health` -> `ok`
+- `GET /rooms`
+- Socket.IO `path: /socket.io`, `transports: ['websocket','polling']`, one `message` event; room in `join.code`
+- `PORT` (8787), `HOST`, `CORS_ORIGINS` (`*` default in dev), `DATABASE_URL`
+- `DATABASE_URL` optional here; `migrate()` applies `sql/init.sql` idempotently on boot
+
+Run the web app against it with `NEXT_PUBLIC_SERVER_WS_URL=ws://localhost:8787`.
+
+## Test
+
+```sh
+pnpm --filter @monkey-type/server test       # node:test smoke
+pnpm typecheck && pnpm lint && pnpm build && pnpm test
+```
+
+## Docker
+
+```sh
+docker build -t monkey-type-server .         # Node 24 slim, pnpm frozen, non-root, EXPOSE $PORT
+docker run --rm -p 8787:8787 monkey-type-server
+```
+
+If your environment blocks npm registry access from inside containers,
+add `--network=host` to `docker build`.
+
+## Docker Compose (server + Postgres)
+
+```sh
+docker compose up                            # builds server, starts postgres:16, applies init.sql on boot
+docker compose up -d                         # detached
+docker compose down                          # stop (pgdata volume kept)
+docker compose down -v                       # stop + wipe Postgres data
+```
+
+Repo-root `docker-compose.yml`. Server on `http://localhost:8787`
+(`/health`, `/rooms`, `/socket.io`); Postgres `postgres:16`, `postgres`
+data in `pgdata`, published on `127.0.0.1:5433 -> 5432`. `migrate()`
+applies `apps/server/sql/init.sql` (users / matches / match_players /
+user_stats). `depends_on` waits for `pg_isready`; server has `/health`
+readiness. No Cloudflare; nothing else to provide.
+
+### Compose env (all optional, shown with defaults)
+
+- `PORT` = `8787`
+- `CORS_ORIGINS` = `*`
+- `POSTGRES_USER` = `postgres`
+- `POSTGRES_PASSWORD` = `postgres`
+- `POSTGRES_DB` = `monkeytype`
+- `POSTGRES_PORT` = `5433` (host publish; container always uses `postgres:5432`)
+- server `DATABASE_URL` is wired to the compose Postgres
+- `NEXT_PUBLIC_SERVER_WS_URL` for web builds -> `ws://localhost:8787`
+
+Build-time network: `docker compose build` uses `build.network: host`;
+if registry access exists it's not required.
+
+## Kubernetes
+
+See `KUBERNETES.md` (single replica, `/health` probes, `DATABASE_URL`
+secret, WebSocket ingress + `/socket.io`, Postgres provided, optional
+Redis+adapter HA).
