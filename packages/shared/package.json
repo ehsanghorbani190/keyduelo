@@ -8,7 +8,8 @@
     "./protocol": "./src/protocol.ts",
     "./room": "./src/room.ts",
     "./textgen": "./src/textgen.ts",
-    "./wordlist": "./src/wordlist.ts"
+    "./wordlist": "./src/wordlist.ts",
+    "./schema.sql": "./src/schema.sql"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

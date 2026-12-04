@@ -10,7 +10,8 @@ import type {
   RoomPublic,
   ServerMessage,
 } from '@monkey-type/shared';
-import { buildRoomWsUrl } from '@/lib/config';
+import { io, type Socket } from 'socket.io-client';
+import { SERVER_ORIGIN, SOCKET_IO_PATH } from '@/lib/config';
 import {
   clearHostToken,
   getHostToken,
@@ -35,7 +36,7 @@ interface UseRoomConnectionOptions {
   asSpectator?: boolean;
   /**
    * Fired when the server kicks this socket. The page typically routes away
-   * to /play with a notice. Called BEFORE the WS close event.
+   * to /play with a notice.
    */
   onKicked?: (reason: string) => void;
 }
@@ -82,10 +83,10 @@ export function useRoomConnection({
   const [peers, setPeers] = useState<Record<PlayerId, PeerProgress>>({});
   const [results, setResults] = useState<RaceResult[] | null>(null);
 
-  const wsRef = useRef<WebSocket | null>(null);
+  const socketRef = useRef<Socket | null>(null);
   /**
    * onKicked is captured in a ref so updating the callback doesn't tear
-   * down the WebSocket. The connect effect must NOT depend on it.
+   * down the socket. The connect effect must NOT depend on it.
    */
   const onKickedRef = useRef(onKicked);
   useEffect(() => {
@@ -114,29 +115,37 @@ export function useRoomConnection({
     setPeers({});
     setResults(null);
 
-    const ws = new WebSocket(buildRoomWsUrl(code));
-    wsRef.current = ws;
+    const socket = io(SERVER_ORIGIN, {
+      path: SOCKET_IO_PATH,
+      transports: ['websocket', 'polling'],
+    });
+    socketRef.current = socket;
 
-    ws.addEventListener('open', () => {
+    socket.on('connect', () => {
       setStatus('open');
       // Read hostToken from localStorage at connect time so refresh recovers
       // admin role without the page having to know about tokens.
       const savedToken = getHostToken(code);
       const joinMsg: ClientMessage = {
         type: 'join',
+        code,
         nickname,
         ...(savedToken !== null && !asSpectator && { hostToken: savedToken }),
         ...(asSpectator && { asSpectator: true }),
       };
-      ws.send(JSON.stringify(joinMsg));
+      socket.emit('message', joinMsg);
     });
 
-    ws.addEventListener('message', (ev) => {
+    socket.on('message', (data: unknown) => {
       let msg: ServerMessage;
-      try {
-        msg = JSON.parse(ev.data as string) as ServerMessage;
-      } catch {
-        return;
+      if (typeof data === 'string') {
+        try {
+          msg = JSON.parse(data) as ServerMessage;
+        } catch {
+          return;
+        }
+      } else {
+        msg = data as ServerMessage;
       }
       switch (msg.type) {
         case 'joined':
@@ -184,7 +193,6 @@ export function useRoomConnection({
 
         case 'config_updated':
           // Authoritative config also arrives via room_state; no-op here.
-          // Kept as a discrete event in case the UI wants a "config changed" toast later.
           break;
 
         case 'kicked':
@@ -223,28 +231,28 @@ export function useRoomConnection({
       }
     });
 
-    ws.addEventListener('close', () => {
+    socket.on('disconnect', () => {
       setStatus('closed');
     });
 
-    ws.addEventListener('error', () => {
+    socket.on('connect_error', () => {
       setStatus('error');
     });
 
     return () => {
-      ws.close(1000, 'client unmount');
-      wsRef.current = null;
+      socket.disconnect();
+      socketRef.current = null;
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- selfRole intentionally omitted; we compare via ref
   }, [code, nickname, enabled, asSpectator]);
 
   const send = useCallback((msg: ClientMessage): void => {
-    const ws = wsRef.current;
-    if (!ws || ws.readyState !== WebSocket.OPEN) {
+    const socket = socketRef.current;
+    if (!socket || !socket.connected) {
       console.warn('[useRoomConnection] tried to send while socket not open', msg.type);
       return;
     }
-    ws.send(JSON.stringify(msg));
+    socket.emit('message', msg);
   }, []);
 
   return {

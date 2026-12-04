@@ -6,7 +6,7 @@
     "dev": "next dev --port 3000 --hostname 127.0.0.1",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "node node_modules/eslint/bin/eslint.js",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf .next .turbo"
   },
@@ -14,7 +14,9 @@
     "@monkey-type/shared": "workspace:*",
     "next": "16.2.4",
     "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react-dom": "19.2.4",
+    "@monkey-type/server": "workspace:*",
+    "socket.io-client": "^4.8.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

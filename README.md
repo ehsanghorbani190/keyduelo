@@ -322,7 +322,7 @@ NEXT_PUBLIC_WORKER_WS_URL=wss://monkey-type-worker.<tu-subdominio>.workers.dev
 
 > ⚠️ `NEXT_PUBLIC_*` se inlinea al bundle del cliente en build-time. Si la cambias, hay que rebuildear.
 
-### Worker (`apps/worker`)
+### Worker (`apps/server`)
 
 El worker no requiere env vars propias. Para deploy, exporta el token de Cloudflare en tu shell antes de `wrangler deploy`:
 
@@ -350,7 +350,7 @@ Todos corren via Turborepo desde la raíz:
 
 ```bash
 pnpm --filter @monkey-type/web dev
-pnpm --filter @monkey-type/worker exec wrangler deploy
+pnpm --filter @monkey-type/server exec wrangler deploy
 pnpm --filter @monkey-type/shared typecheck
 ```
 
@@ -375,7 +375,7 @@ Vercel auto-deploya en cada push a `main`.
 ### Worker → Cloudflare
 
 ```bash
-cd apps/worker
+cd apps/server
 export CLOUDFLARE_API_TOKEN=tu_token  # template "Editar Cloudflare Workers"
 pnpm exec wrangler deploy
 ```
@@ -397,7 +397,7 @@ curl https://monkey-type-worker.<tu-subdominio>.workers.dev/rooms
 
 **Auto-deploy desde GitHub** (recomendado y ya configurado):
 - `dash.cloudflare.com` → Workers & Pages → `monkey-type-worker` → Settings → Build → **Connect to Git**
-- Repo: `Jjat00/keyduelo`, branch: `main`, root directory: `apps/worker`
+- Repo: `Jjat00/keyduelo`, branch: `main`, root directory: `apps/server`
 
 > El nombre del worker (`monkey-type-worker`) es el identifier en Cloudflare; renombrarlo implica re-deploy en un nuevo URL + actualizar `NEXT_PUBLIC_WORKER_WS_URL` en Vercel. Lo dejamos así hasta que haya dominio custom (`worker.keyduelo.io`).
 

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RoomMeta } from '@monkey-type/shared';
-import { WORKER_HTTP_URL } from '@/lib/config';
+import { SERVER_HTTP_URL } from '@/lib/config';
 
 /**
  * 2s feels snappy without hammering the registry — a freshly created room
@@ -45,7 +45,7 @@ export function useRoomList(): UseRoomListReturn {
 
     const fetchOnce = async (): Promise<void> => {
       try {
-        const res = await fetch(`${WORKER_HTTP_URL}/rooms`, {
+        const res = await fetch(`${SERVER_HTTP_URL}/rooms`, {
           signal: controller.signal,
           cache: 'no-store',
         });

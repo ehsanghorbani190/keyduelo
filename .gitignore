@@ -9,7 +9,6 @@ build/
 .turbo/
 out/
 .open-next/
-.wrangler/
 
 # env
 .env

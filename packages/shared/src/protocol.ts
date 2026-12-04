@@ -14,7 +14,7 @@ export type ClientMessage =
    * - `asSpectator` (optional): join without participating in the race.
    *   Spectators don't show up in `players`, can't ready, can't type.
    */
-  | { type: 'join'; nickname: string; hostToken?: string; asSpectator?: boolean }
+  | { type: 'join'; code: string; nickname: string; hostToken?: string; asSpectator?: boolean }
   | { type: 'ready'; ready: boolean }
   /** Host-only. Triggers the countdown when the host decides everyone is ready. */
   | { type: 'start' }
