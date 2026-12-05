@@ -56,6 +56,19 @@ Postgres `postgres:16`, data in `pgdata`, published on
 `apps/server/sql/init.sql` (users / matches / match_players / user_stats).
 `depends_on` waits for `pg_isready`; server has `/health` readiness.
 
+### Building behind an HTTP proxy
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.proxy.yml up -d --build
+```
+
+`docker-compose.proxy.yml` passes `HTTP_PROXY` / `HTTPS_PROXY`
+(default `http://proxy.rajman.net:3128`, override with `BUILD_PROXY`) and
+`NO_PROXY` as build args to both Dockerfiles, so pnpm/corepack downloads
+go through the proxy. Build-time only: images and running containers carry
+no proxy env. Base image pulls (`node`, `postgres`, `caddy`) are done by
+the Docker daemon, which needs its own proxy config.
+
 ### Compose env (put in repo-root `.env`; all optional, shown with defaults)
 
 - `POSTGRES_PASSWORD` = `postgres` (set this on any real host)
