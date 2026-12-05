@@ -1,0 +1,9 @@
+:80 {
+	@server path /socket.io/* /rooms /health
+	handle @server {
+		reverse_proxy server:8787
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

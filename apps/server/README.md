@@ -36,32 +36,36 @@ docker run --rm -p 8787:8787 monkey-type-server
 If your environment blocks npm registry access from inside containers,
 add `--network=host` to `docker build`.
 
-## Docker Compose (server + Postgres)
+## Docker Compose (full stack: proxy + web + server + Postgres)
 
 ```sh
-docker compose up                            # builds server, starts postgres:16, applies init.sql on boot
-docker compose up -d                         # detached
+docker compose up -d --build                 # build web + server, start everything
 docker compose down                          # stop (pgdata volume kept)
 docker compose down -v                       # stop + wipe Postgres data
 ```
 
-Repo-root `docker-compose.yml`. Server on `http://localhost:8787`
-(`/health`, `/rooms`, `/socket.io`); Postgres `postgres:16`, `postgres`
-data in `pgdata`, published on `127.0.0.1:5433 -> 5432`. `migrate()`
-applies `apps/server/sql/init.sql` (users / matches / match_players /
-user_stats). `depends_on` waits for `pg_isready`; server has `/health`
-readiness. No Cloudflare; nothing else to provide.
+Repo-root `docker-compose.yml`. One public port only: Caddy (`Caddyfile`)
+on `${HTTP_PORT:-80}` routes `/socket.io/*`, `/rooms`, `/health` to
+`server:8787` and everything else to `web:3000` (`apps/web/Dockerfile`).
+The web bundle is built with an empty `NEXT_PUBLIC_SERVER_WS_URL`, so the
+browser talks to the same origin that served the page: no VM IP or domain
+is baked in, and CORS doesn't apply. On a VM, open only `HTTP_PORT`.
 
-### Compose env (all optional, shown with defaults)
+Postgres `postgres:16`, data in `pgdata`, published on
+`127.0.0.1:5433 -> 5432` (host-local only). `migrate()` applies
+`apps/server/sql/init.sql` (users / matches / match_players / user_stats).
+`depends_on` waits for `pg_isready`; server has `/health` readiness.
 
-- `PORT` = `8787`
-- `CORS_ORIGINS` = `*`
+### Compose env (put in repo-root `.env`; all optional, shown with defaults)
+
+- `POSTGRES_PASSWORD` = `postgres` (set this on any real host)
 - `POSTGRES_USER` = `postgres`
-- `POSTGRES_PASSWORD` = `postgres`
 - `POSTGRES_DB` = `monkeytype`
-- `POSTGRES_PORT` = `5433` (host publish; container always uses `postgres:5432`)
+- `HTTP_PORT` = `80` (the single published port)
+- `POSTGRES_PORT` = `5433` (host-local publish; container always uses `postgres:5432`)
+- `NEXT_PUBLIC_SITE_URL` = `https://keyduelo.jjato.com` (canonical URL for SEO metadata; build-time, rebuild `web` after changing)
+- `CORS_ORIGINS` = `*` (only relevant if the server is reached cross-origin)
 - server `DATABASE_URL` is wired to the compose Postgres
-- `NEXT_PUBLIC_SERVER_WS_URL` for web builds -> `ws://localhost:8787`
 
 Build-time network: `docker compose build` uses `build.network: host`;
 if registry access exists it's not required.
