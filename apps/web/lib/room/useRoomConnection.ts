@@ -115,7 +115,7 @@ export function useRoomConnection({
     setPeers({});
     setResults(null);
 
-    const socket = io(SERVER_ORIGIN, {
+    const socket = io(SERVER_ORIGIN || undefined, {
       path: SOCKET_IO_PATH,
       transports: ['websocket', 'polling'],
     });
