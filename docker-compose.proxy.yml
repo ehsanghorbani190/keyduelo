@@ -2,6 +2,7 @@ x-proxy-args: &proxy-args
   HTTP_PROXY: "${BUILD_PROXY:-http://proxy.rajman.net:3128}"
   HTTPS_PROXY: "${BUILD_PROXY:-http://proxy.rajman.net:3128}"
   NO_PROXY: "localhost,127.0.0.1"
+  NODE_USE_ENV_PROXY: "1"
 
 services:
   server:

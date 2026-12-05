@@ -65,7 +65,8 @@ docker compose -f docker-compose.yml -f docker-compose.proxy.yml up -d --build
 `docker-compose.proxy.yml` passes `HTTP_PROXY` / `HTTPS_PROXY`
 (default `http://proxy.rajman.net:3128`, override with `BUILD_PROXY`) and
 `NO_PROXY` as build args to both Dockerfiles, so pnpm/corepack downloads
-go through the proxy. Build-time only: images and running containers carry
+go through the proxy. `NODE_USE_ENV_PROXY=1` is passed too: corepack
+(>= 0.34, bundled with Node 24) ignores the proxy vars without it. Build-time only: images and running containers carry
 no proxy env. Base image pulls (`node`, `postgres`, `caddy`) are done by
 the Docker daemon, which needs its own proxy config.
 
