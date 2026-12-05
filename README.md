@@ -151,7 +151,7 @@ Server → Cliente:
 | `joined` | self | `playerId`, `role`, `hostToken?` (solo al host), `room` |
 | `room_state` | todos | snapshot completo del `RoomPublic` |
 | `countdown` | todos | `secondsLeft` |
-| `start` | todos | `startedAt`, `text` |
+| `start` | todos | `startedAt`, `elapsedMs`, `text` |
 | `peer_progress` | otros + spectators | `playerId`, `charIndex`, `wpm` (alta frecuencia) |
 | `race_end` | todos | `results[]` con ranking |
 | `config_updated` | todos | nueva `RaceConfig` (redundante con room_state) |

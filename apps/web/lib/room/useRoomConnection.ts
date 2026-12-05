@@ -57,7 +57,7 @@ export interface UseRoomConnectionReturn {
   countdown: number | null;
   /** Server-provided text for the current race. */
   raceText: string | null;
-  /** Server-provided start timestamp (Date.now() server-side). */
+  /** Race start on the local clock (Date.now() - server elapsedMs), immune to clock skew. */
   raceStartedAt: number | null;
   /** Live progress of OTHER players, keyed by playerId. */
   peers: Record<PlayerId, PeerProgress>;
@@ -155,10 +155,8 @@ export function useRoomConnection({
           if (msg.hostToken !== undefined) {
             setHostToken(code, msg.hostToken);
           }
-          // Late joiner during a race: snapshot already carries text+startedAt.
           if (msg.room.status === 'racing' && msg.room.text !== null) {
             setRaceText(msg.room.text);
-            setRaceStartedAt(msg.room.startedAt);
           }
           break;
 
@@ -209,7 +207,7 @@ export function useRoomConnection({
         case 'start':
           setCountdown(null);
           setRaceText(msg.text);
-          setRaceStartedAt(msg.startedAt);
+          setRaceStartedAt(Date.now() - msg.elapsedMs);
           setPeers({});
           setResults(null);
           break;

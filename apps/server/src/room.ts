@@ -15,6 +15,7 @@ import {
 import type { RoomRegistry } from './registry.ts';
 
 const TIME_MODE_BUFFER_WORDS = 250;
+const TIME_MODE_GRACE_MS = 2000;
 const EMPTY_ROOM_TTL_MS = 60_000;
 
 interface PlayerInternal {
@@ -48,6 +49,7 @@ export class Room {
   private createdAt: number;
 
   private countdownTimer: ReturnType<typeof setTimeout> | null = null;
+  private raceTimer: ReturnType<typeof setTimeout> | null = null;
   private emptyRoomTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
@@ -105,9 +107,7 @@ export class Room {
         role: 'spectator',
         room: this.snapshot(),
       });
-      if (this.status === 'racing' && this.text !== null && this.startedAt !== null) {
-        this.send(socket, { type: 'start', startedAt: this.startedAt, text: this.text });
-      }
+      this.sendStartIfRacing(socket);
       this.broadcastRoomState(socket);
       this.notifyRegistry();
       return;
@@ -154,9 +154,7 @@ export class Room {
       room: this.snapshot(),
     });
 
-    if (this.status === 'racing' && this.text !== null && this.startedAt !== null) {
-      this.send(socket, { type: 'start', startedAt: this.startedAt, text: this.text });
-    }
+    this.sendStartIfRacing(socket);
 
     this.broadcastRoomState(socket);
     this.notifyRegistry();
@@ -262,9 +260,45 @@ export class Room {
       p.accuracy = null;
     }
 
-    this.broadcastAll({ type: 'start', startedAt: this.startedAt, text: this.text });
+    this.broadcastAll({ type: 'start', startedAt: this.startedAt, elapsedMs: 0, text: this.text });
     this.broadcastRoomState();
     this.notifyRegistry();
+
+    if (this.config.mode === 'time') {
+      this.raceTimer = setTimeout(() => {
+        this.raceTimer = null;
+        void this.endTimedRace();
+      }, this.config.timeSeconds * 1000 + TIME_MODE_GRACE_MS);
+    }
+  }
+
+  private sendStartIfRacing(socket: Socket): void {
+    if (this.status !== 'racing' || this.text === null || this.startedAt === null) return;
+    this.send(socket, {
+      type: 'start',
+      startedAt: this.startedAt,
+      elapsedMs: Math.max(0, Date.now() - this.startedAt),
+      text: this.text,
+    });
+  }
+
+  private async endTimedRace(): Promise<void> {
+    if (this.status !== 'racing') return;
+    const now = Date.now();
+    const limitMs = this.config.timeSeconds * 1000;
+    for (const p of this.players.values()) {
+      if (p.finishedAt !== null) continue;
+      p.finishedAt = now;
+      p.timeMs = limitMs;
+    }
+    await this.endRace();
+  }
+
+  private clearRaceTimer(): void {
+    if (this.raceTimer !== null) {
+      clearTimeout(this.raceTimer);
+      this.raceTimer = null;
+    }
   }
 
   private handleProgress(
@@ -324,6 +358,7 @@ export class Room {
   }
 
   private async endRace(): Promise<void> {
+    this.clearRaceTimer();
     this.status = 'finished';
 
     const isTimeMode = this.config.mode === 'time';
@@ -368,6 +403,7 @@ export class Room {
       clearTimeout(this.countdownTimer);
       this.countdownTimer = null;
     }
+    this.clearRaceTimer();
     this.status = 'lobby';
     this.text = null;
     this.startedAt = null;
@@ -435,6 +471,7 @@ export class Room {
 
   private async shutdown(reason: string): Promise<void> {
     this.clearEmptyRoomTimer();
+    this.clearRaceTimer();
     if (this.countdownTimer !== null) {
       clearTimeout(this.countdownTimer);
       this.countdownTimer = null;

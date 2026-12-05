@@ -54,7 +54,7 @@ export type ServerMessage =
   /** Sent only to the kicked socket immediately before the server closes it. */
   | { type: 'kicked'; reason: string }
   | { type: 'countdown'; secondsLeft: number }
-  | { type: 'start'; startedAt: number; text: string }
+  | { type: 'start'; startedAt: number; elapsedMs: number; text: string }
   | { type: 'peer_progress'; playerId: PlayerId; charIndex: number; wpm: number }
   | { type: 'race_end'; results: RaceResult[] }
   | { type: 'error'; code: string; message: string };

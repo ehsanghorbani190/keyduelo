@@ -128,7 +128,7 @@ export type ServerMessage =
   | { type: 'host_changed'; newHostPlayerId: PlayerId; hostToken?: string }
   | { type: 'kicked'; reason: string }
   | { type: 'countdown'; secondsLeft: number }
-  | { type: 'start'; startedAt: number; text: string }
+  | { type: 'start'; startedAt: number; elapsedMs: number; text: string }
   // NEW (0002): full canonical scoreboard, replaces ad-hoc peer_progress.
   | { type: 'scoreboard'; players: PlayerPublic[]; serverTime: number }
   | { type: 'race_end'; results: RaceResult[] }
@@ -182,6 +182,10 @@ export function canonicalMetrics(i: MetricInput): CanonicalMetrics;
   - race starts at server `startedAt`. **Never first keystroke in
     multiplayer.** (Solo practice keeps first-keystroke anchor in
     `apps/web`; that's separate and unchanged.)
+  - clients never compare server `startedAt` to their own clock: they
+    anchor on `Date.now() - elapsedMs` from `start` (server-measured,
+    `0` at race start, >0 for late joiners). Time mode is also ended by a
+    server timer at `timeSeconds*1000` + 2s grace.
 
 ## `packages/shared/src/textgen.ts`
 
